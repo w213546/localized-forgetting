@@ -1,0 +1,96 @@
+\section{Method and Controlled Comparison}
+\label{sec:method}
+
+\subsection{Log-Space Non-Parametric Retrieval}
+Each model $m$ maintains episodic memory $\mathcal{M}_m=\{(e_{m,i},y_{m,i},c_{m,i},\ell_{m,i},d_{m,i},\tau_{m,i})\}$, storing a unit embedding, observed quality, cost normalized by $c_{\mathrm{ref}}$, float64 log-weight $\ell_{m,i}\leq0$, explicit deletion bit $d_{m,i}\in\{0,1\}$, and timestamp $\tau_{m,i}$ (warm-start records carry $\tau_{m,i}=-1$). Only selected-arm feedback enters online memory, initialized with $\ell=0$.
+
+For query $x$, let $\mathcal{A}_m$ be model $m$'s non-deleted records (within its active window for \texttt{SlidingWindow}) and let $\mathcal{N}_m(x)$ hold the top-$k_{\mathrm{eff}}$ records ($k_{\mathrm{eff}}=\min(k,|\mathcal{A}_m|)$, $k=30$) ranked by $\kappa e_i^\top x+(\ell_i-\max_{j\in\mathcal{A}_m}\ell_j)$ with inverse temperature $\kappa=12.0$ (distinct from timestamp $\tau$). If $\mathcal{A}_m=\emptyset$, retrieval falls back to $(\hat y_m,n_{\mathrm{eff},m})=(0.5,0)$ and $\hat c_m=0.5$ when memory is empty (or mean stored cost if all records were deleted). For nonempty $\mathcal{N}_m(x)$,
+\begin{equation}
+\label{eq:retrieval}
+\begin{aligned}
+\tilde{\ell}_i&=\ell_i-\max_{j\in\mathcal{N}_m(x)}\ell_j,
+&\log\tilde{w}_i&=\kappa e_i^\top x+\tilde{\ell}_i,\\
+p_i&=\frac{\tilde{w}_i}{\sum_j\tilde{w}_j},
+&(\hat y_m,\hat c_m)&=\sum_i p_i(y_i,c_i),\\
+n_{\mathrm{eff},m}
+ &=\frac{(\sum_i\tilde{w}_i)^2}{\sum_i\tilde{w}_i^2}
+ =\frac{1}{\sum_i p_i^2},
+\end{aligned}
+\end{equation}
+evaluated stably in log space with no absolute-weight cutoff. Uniform log-weight shifts leave predictions and Kish $n_{\mathrm{eff}}$ unchanged; deletion acts solely via $d_{m,i}$, removing the first two artifacts in Sec.~\ref{sec:problem} without claiming immunity to the reappearance shock.
+
+With UCB-inspired exploration weight $\beta=0.25$ (Kish $n_{\mathrm{eff}}$ provides a scale-invariant proxy, not a formal confidence bound), selection and optional budget pacing are
+\begin{equation}
+\label{eq:selection}
+\begin{aligned}
+a_t=\arg\max_m\bigg[
+ &\hat y_m(x_t)
+ +\frac{\beta}{\sqrt{n_{\mathrm{eff},m}(x_t)+1}}
+ -\lambda_t\hat c_m(x_t)\bigg],\\
+\lambda_{t+1}=\operatorname{clip}\bigg(
+ &\lambda_t+\alpha_\lambda
+ \frac{c_t(a_t)-B}{c_{\mathrm{ref}}},
+ 0,\lambda_{\max}\bigg),
+\end{aligned}
+\end{equation}
+where $B$ is the per-query budget in original cost units, $\lambda_0=0.5$, $\alpha_\lambda=0.05$, and $\lambda_{\max}=5.0$. This projected budget-multiplier update uses only post-decision feedback and is shared across budget-paced comparisons; fixed-penalty runs set $\lambda_t=\lambda=0.5$. Neither mode reads current-query realized costs before selection.
+
+\subsection{Anchors, Detection, and Selective Forgetting}
+\paragraph{Unsupervised compact supports.}
+We fit $R=10$ spherical $k$-means centers $\{u_r\}_{r=1}^{R}$ exclusively on warm-start embeddings, with radius $h_r=\operatorname{clip}(1.15\,Q_{0.90}(\|e-u_r\|_2),0.35,1.35)$ and Epanechnikov kernel $K_r(e)=\max(1-\|e-u_r\|_2^2/h_r^2,0)$. For fewer than five members we clip the 25th percentile of all warm distances to that center instead.
+
+\paragraph{Calibrated anchor-block monitoring.}
+During \texttt{update}$(m,x,y,c,t)$, we first apply clock aging or run the detector (plus any triggered forgetting), and then append $(x,y,c/c_{\mathrm{ref}},0,0,t)$ to $\mathcal{M}_m$. Each observation routes to its single nearest anchor $r=\arg\max_{r'}u_{r'}^\top x$ (at most one anchor is checked per round). Each $(m,r)$ starts with its warm members as reference. The recent FIFO holds $28$ samples. On overflow its oldest entry joins the reference, which then drops one entry if its size exceeds $200$. Once $\texttt{block\_min}=14$ recent samples accumulate, the detector evaluates every $\texttt{check\_stride}=4$ arrivals on the last $14$ recent samples:
+\begin{equation}
+\label{eq:block-detector}
+z_{m,r}=
+\frac{|\bar y_{\mathrm{rec}}-\bar y_{\mathrm{ref}}|}
+{\sqrt{
+ \frac{\max(s_{\mathrm{rec}}^2,0.04)}{n_{\mathrm{rec}}}
+ +\frac{\max(s_{\mathrm{ref}}^2,0.04)}{n_{\mathrm{ref}}}
+}}.
+\end{equation}
+We trigger when $z_{m,r}>z_{\mathrm{th}}=3.6$ (calibrated exclusively on DEV stationary streams). Unlike time-uniform confidence sequences~\cite{howard2021}, this detector is an \emph{empirically calibrated sequential heuristic} with variance floor $0.04$ and no theoretical stream-level false-alarm or regret guarantee. Upon a trigger, we set $\hat\tau$ to the oldest timestamp among those $14$ recent samples, apply forgetting strictly to old records $O=\{i:\tau_{m,i}<\hat\tau\}$ (protecting $\tau_{m,i}\geq\hat\tau$), replace the reference buffer with those $14$ recent samples, and clear the recent buffer. Because checks require $n_{\mathrm{ref}}\geq15$, detection on $(m,r)$ pauses after a trigger until $29$ new arrivals to $(m,r)$ overflow one entry from the $28$-slot recent buffer into the reference buffer, resuming checks every $4$ arrivals. Define local support $S=\{i\in O:K_r(e_{m,i})>0\}$.
+
+\paragraph{Soft, hard, and global triggered actions.}
+\texttt{RL\_Decay} ($\eta=5.0$) updates $\ell_{m,i}\leftarrow\ell_{m,i}-\eta K_r(e_{m,i})$ for $i\in S$, leaving records outside $S$ unchanged at machine precision (note that predictions on queries outside $S$ can still change if their top-$k$ neighbors overlap $S$ or if routing choices alter subsequent feedback). \texttt{LocalTrig\_HardReset} sets $d_{m,i}\leftarrow1$ for all $i\in S$. For triggered global decay controls, when $S\neq\emptyset$ we subtract the support-mean per-record log-intensity $\eta_{\mathrm{eff}}=\eta|S|^{-1}\sum_{i\in S}K_r(e_{m,i})$ uniformly from all $i\in O$ (no action if $S=\emptyset$), preserving mean per-record intensity on $S$ while scaling total log-decrement by $|O|/|S|$. We evaluate both \texttt{GlobalTrig\_GlobalDec\_matched} ($\eta=5.0$) and DEV-optimal \texttt{GlobalTrig\_GlobalDec\_dev} ($\eta=8.0$).
+
+\subsection{Mechanism Factorial and Parametric Controls}
+Table~\ref{tab:mechanism-factorial} organizes the $2\times2$ non-parametric factorial. Clock/arrival-driven controls add $\log\gamma$ to all models (\texttt{GlobalClock}) or only the selected model (\texttt{ModelClock}); \texttt{LocalClock} applies $\ell_{m,i}\leftarrow\ell_{m,i}+K_{\mathrm{loc}}(e_{m,i};x)\log\gamma_{\mathrm{loc}}$ with Epanechnikov kernel $K_{\mathrm{loc}}(e;x)=\max(1-\|e-x\|_2^2/h_{\mathrm{med}}^2,0)$ centered at query $x$ and median warm anchor radius $h_{\mathrm{med}}$; and \texttt{SlidingWindow} retains the $W=500$ most recent records per model (FIFO). Triggered global and local variants share the identical detector (though subsequent alarms can diverge as routing alters feedback).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{The $2\times2$ mechanism factorial.}
+Names match frozen identifiers; parametric comparators lie outside the factorial.}
+\label{tab:mechanism-factorial}
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{1.07}
+\scriptsize
+\begin{tabular}{@{}p{0.18\columnwidth}
+                  p{0.41\columnwidth}
+                  p{0.37\columnwidth}@{}}
+\toprule
+\textbf{Triggering} & \textbf{Global model memory} & \textbf{Compact local support}\\
+\midrule
+Clock / arrival-driven aging &
+\texttt{GlobalClock} ($\gamma{=}0.9995$)\newline
+\texttt{ModelClock\_dev/drift} ($0.999/0.995$)\newline
+\texttt{SlidingWindow} ($W{=}500$/model) &
+\texttt{LocalClock\_dev/drift}\newline
+($\gamma_{\mathrm{loc}}{=}0.99/0.88$)\\
+\midrule
+Calibrated local detector &
+\texttt{GlobalTrig\_GlobalDec\_}\newline
+\texttt{matched/dev} ($\eta{=}5/8$) &
+\texttt{LocalTrig\_HardReset}\newline
+\texttt{RL\_Decay} ($\eta{=}5.0$)\\
+\midrule
+\multicolumn{3}{@{}l@{}}{\textbf{Parametric baselines (outside the factorial; $\alpha{=}0.25,\lambda_{\mathrm{ridge}}{=}1.0$)}}\\
+\multicolumn{3}{@{}l@{}}{\texttt{DiscountedLinUCB\_Fixed}: $\gamma{=}0.99$, exact Cholesky regularization}\\
+\multicolumn{3}{@{}l@{}}{\texttt{ParetoBanditStyle}: $\gamma{=}0.997$, staleness $0.02\sqrt{\log(1+\Delta)}$~\cite{paretobandit2026}}\\
+\multicolumn{3}{@{}l@{}}{\texttt{dLinUCB\_MultiSlave}: $\tau_{\mathrm{win}}{=}40,\delta_{\mathrm{bad}}{=}0.6$, $\leq3$ slaves~\cite{dlinucb2018}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Outside the factorial, three parametric comparators test whether patterns hold beyond episodic retrieval, all using augmented features $\tilde x=[x;1]\in\mathbb{R}^{d+1}$ (with intercept), ridge $\lambda_{\mathrm{ridge}}=1.0$, separate quality and cost heads ($\hat c_m$ clipped at $0$), and UCB score $\hat y_m+\alpha\sqrt{\tilde x^\top A_m^{-1}\tilde x}-\lambda_t\hat c_m$ ($\alpha=0.25$): \texttt{DiscountedLinUCB\_Fixed} and \texttt{ParetoBanditStyle} apply the regularized discounted update in Sec.~\ref{sec:problem} to $A_m,\mathbf b_{y,m},\mathbf b_{c,m}$ via exact Cholesky solves, with \texttt{ParetoBanditStyle} adding a staleness bonus $0.02\sqrt{\log(1+\Delta_m)}$~\cite{paretobandit2026} (under our shared interface---fixed $\lambda$ in primary runs and shared pacing in Sec.~\ref{sec:exp_robustness}---not a full system reproduction), and \texttt{dLinUCB\_MultiSlave} adapts \citet{dlinucb2018} with undiscounted slaves (not an exact reproduction).

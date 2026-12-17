@@ -1,0 +1,70 @@
+{
+  "test_1_pre_decision_cost_zero_leakage": {
+    "passed": true,
+    "n_routers_checked": 10,
+    "sample_actions": {
+      "BestFixed": 1,
+      "Cheapest": 0,
+      "DiscountedLinUCB": 0,
+      "ParetoBanditStyle": 0,
+      "dLinUCB": 0,
+      "Stationary-kNN": 4,
+      "ModelClock-kNN": 4,
+      "LocalClock-kNN": 4,
+      "RL-Decay-kNN": 4,
+      "HardReset-kNN": 4
+    }
+  },
+  "test_2_exact_per_event_masks_and_recovery": {
+    "passed": true,
+    "s2_gsm8k_early_active": 0,
+    "bernoulli_support": [
+      0.0,
+      1.0
+    ],
+    "recovery_restored_mean": 1.0
+  },
+  "test_3_compact_support_and_timestamp_protection": {
+    "passed": true,
+    "other_model_max_diff": 0.0,
+    "orthogonal_cluster_max_diff": 0.0,
+    "fresh_records_max_diff": 0.0,
+    "old_target_cluster_mean_w": 0.1282,
+    "hard_reset_deleted_target_only": true
+  },
+  "test_4_logw_exact_scale_invariance_100k_steps": {
+    "passed": true,
+    "q_extreme_steps": 100000,
+    "logw_shift_val": -501.25,
+    "q_hat_diff": 0.0,
+    "kish_neff_diff": 0.0,
+    "hard_cutoff_collapsed_at_598": true
+  },
+  "test_5_linucb_exact_inverse_and_intercept": {
+    "passed": true,
+    "centered_mean_pred_m0_true_0.85": 0.8458,
+    "max_inverse_residual_over_500_updates": 2.1094237467877974e-15
+  },
+  "test_6_dlinucb_genuine_multislave_lifecycle": {
+    "passed": true,
+    "max_slaves_observed": 2,
+    "n_triggers": 1,
+    "final_slaves_per_model": [
+      1,
+      1
+    ]
+  },
+  "test_7_region_aware_attribution_and_paired_stats": {
+    "passed": true,
+    "mmlu_triggers_fired": 1,
+    "hellaswag_false_detection_rejected": true,
+    "out_of_region_triggers_counted": 1,
+    "paired_mean_diff": -4.6,
+    "holm_adjusted": {
+      "h1": 0.015,
+      "h2": 0.04,
+      "h3": 0.5
+    }
+  },
+  "elapsed_sec": 1.674
+}

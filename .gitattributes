@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pdf binary
+reference/* -text
+src/routing_core.py -text
+src/run_phase2_suite.py -text
+docs/*.json -text

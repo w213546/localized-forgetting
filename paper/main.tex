@@ -1,0 +1,46 @@
+% CVPR 2026 Official Author Kit Template
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE
+\usepackage[pagenumbers]{cvpr} % Camera-ready layout with page numbers (course submission)
+
+% Import additional packages in the preamble file, before hyperref
+\input{preamble}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+%%%%%%%%% PAPER ID & VENUE
+\def\paperID{*****}
+\def\confName{CVPR}
+\def\confYear{2026}
+
+%%%%%%%%% TITLE
+\title{When Does Localized Forgetting Help? An Empirical Study of\\Selective Memory Decay in Non-Stationary LLM Routing}
+
+%%%%%%%%% AUTHORS
+\author{Yuhao Wang\\
+School of Artificial Intelligence, Beijing University of Posts and Telecommunications\\
+Beijing, China\\
+\IfFileExists{author_email.tex}{\input{author_email.tex}}{\strut}
+}
+
+\begin{document}
+\maketitle
+
+\input{sec/0_abstract}
+\input{sec/1_intro}
+\input{sec/2_related_work}
+\input{sec/3_problem_and_mechanism}
+\input{sec/4_method}
+\input{sec/5_experiments}
+\input{sec/6_conclusion}
+
+\clearpage
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\end{document}

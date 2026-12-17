@@ -1,0 +1,61 @@
+{
+  "run_id": "paper-writing-2026-12-16",
+  "executor_model": "gemini",
+  "executor_family": "google",
+  "policy": {
+    "provisional_advances": false
+  },
+  "created": "2026-12-15T17:02:33Z",
+  "updated": "2026-12-15T17:02:50Z",
+  "gates": {},
+  "phases": [
+    {
+      "phase": "phase2-experiments",
+      "status": "accepted",
+      "reviewer": "deterministic",
+      "reviewer_family": "deterministic",
+      "review_independence": "deterministic",
+      "acceptance_status": "accepted",
+      "executor_model": "gemini",
+      "executor_family": "google",
+      "updated": "2026-12-15T17:02:50Z",
+      "artifact_in_original_project": "results/phase2_core_per_seed.jsonl"
+    },
+    {
+      "phase": "statistical-analysis",
+      "status": "accepted",
+      "reviewer": "gpt-6-astra",
+      "reviewer_family": "openai",
+      "review_independence": "cross-family",
+      "acceptance_status": "accepted",
+      "executor_model": "gemini",
+      "executor_family": "google",
+      "updated": "2026-12-15T17:02:50Z",
+      "artifact_in_original_project": "results/phase2_analysis_report.md"
+    },
+    {
+      "phase": "paper-draft-cvpr2026",
+      "status": "accepted",
+      "reviewer": "gpt-6-astra",
+      "reviewer_family": "openai",
+      "review_independence": "cross-family",
+      "acceptance_status": "accepted",
+      "executor_model": "gemini",
+      "executor_family": "google",
+      "updated": "2026-12-15T17:02:50Z",
+      "artifact_in_original_project": "paper/main.pdf"
+    },
+    {
+      "phase": "paper-review-closure",
+      "status": "accepted",
+      "reviewer": "gpt-6-astra",
+      "reviewer_family": "openai",
+      "review_independence": "cross-family",
+      "acceptance_status": "accepted",
+      "executor_model": "gemini",
+      "executor_family": "google",
+      "updated": "2026-12-15T17:02:50Z",
+      "artifact_in_original_project": ".aris/traces/paper-review/003-manuscript-round3.response.md"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+\section{Problem and Forgetting Mechanism}
+\label{sec:problem}
+
+\subsection{Non-Stationary Cost-Aware Routing}
+We study an online query stream $\{x_t\}_{t=1}^{T}\subset\mathbb{S}^{d-1}$ over models $\mathcal{M}=\{1,\ldots,M\}$. Embeddings are mean-centered using only $N_0$ unsupervised warm-start queries and $\ell_2$-normalized (evaluation queries never update centering). At round $t$, the router chooses $a_t\in\mathcal{M}$ from $x_t$ and history $\mathcal{H}_{t-1}$, then observes only $a_t$'s bounded quality $y'_t(a_t)\in[0,1]$ and dataset-provided estimated cost $c_t(a_t)\geq0$ (strictly post-decision; scale $c_{\mathrm{ref}}=\$0.003$).
+
+Our semi-synthetic interventions layer events $e=(m_e,\mathcal{R}_e,[t_{\mathrm{start}},t_{\mathrm{end}}),r_e)$ onto real RouterBench quality--cost matrices~\cite{routerbench2024}. Inside the event mask, Bernoulli outcome thinning sets $y'_t(m_e)=y_t(m_e)b_{t,e}$ ($b_{t,e}\sim\mathrm{Bern}(r_e)$, costs unchanged), preserving $\{0,1\}$ and $[0,1]$ support. An event is \emph{localized} if $\mathcal{R}_e\subsetneq\mathcal{X}$, \emph{global} if $\mathcal{R}_e=\mathcal{X}$, and recovers if $t_{\mathrm{end}}<T$.
+
+For fixed evaluation trade-off $\lambda$, we measure \emph{realized oracle gap}:
+\begin{equation}
+\label{eq:realized-gap}
+\begin{aligned}
+u'_t(m)&=y'_t(m)-\lambda\,c_t(m)/c_{\mathrm{ref}},\\
+G_T&=\sum_{t=1}^{T}
+ \left[\max_{m\in\mathcal{M}}u'_t(m)-u'_t(a_t)\right].
+\end{aligned}
+\end{equation}
+The row-wise oracle uses realized post-intervention outcomes (unavailable to routers), so $G_T$ is a retrospective empirical metric rather than a theoretical regret bound; budget-paced policies vary decision multiplier $\lambda_t$ while evaluation $\lambda$ stays fixed.
+
+We slice gap via exact per-event masks (\texttt{pre\_drift}, \texttt{active\_drift}, \texttt{post\_recovery}, \texttt{clean\_post}, plus \texttt{never\_drifted\_post} and long-tail \texttt{rare\_clean}; overlapping slices are never summed as disjoint). Pairing each seed $s$ with its identical-order stationary anchor (\texttt{S0}/\texttt{LT\_S0}) and writing $\Delta_{\mathrm{cf}}$ for intervention minus anchor gives
+\begin{equation}
+\label{eq:counterfactual-gap}
+\begin{aligned}
+U_T^\star&=\sum_t\max_m u'_t(m),
+&U_T^{\mathrm{alg}}&=\sum_tu'_t(a_t),\\
+\Delta_{\mathrm{cf}}G_T
+ &=\Delta_{\mathrm{cf}}U_T^\star
+   -\Delta_{\mathrm{cf}}U_T^{\mathrm{alg}},
+\end{aligned}
+\end{equation}
+holding within every aligned mask so oracle shifts cannot be mistaken for policy adaptation.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figs/fig1_mechanism_proof.pdf}
+  \caption{\textbf{Controlled diagnosis of five collateral-forgetting mechanisms} under global geometric decay ($\gamma{=}0.995$, $n_0{=}20$ clean rare-domain records with mean $0.80$, followed by $q$ unrelated updates on the same model). \textbf{Left:} Weight pruning ($0.05$) triggers collapse at $q{=}598$; absolute-weight bonuses inflate monotonically; log-space weights with Kish $n_{\mathrm{eff}}$ achieve exact pre-reappearance invariance. \textbf{Right:} At $q{=}600$, one noisy reappearance ($y{=}0$) claims $50.29\%$ weight under global decay (mean $0.3976$), while Discounted LinUCB drifts beforehand via subspace relaxation.}
+  \label{fig:mechanism}
+\end{figure*}
+
+\subsection{Five Mechanisms of Collateral Forgetting}
+The controlled diagnosis in Fig.~\ref{fig:mechanism}
+isolates five mechanisms. Initially, a rare domain has
+$n_0=20$ records with mean quality $0.80$.
+Global geometric decay multiplies their weights by
+$\gamma=0.995$ after each unrelated update to the
+same model. After $q$ such updates, each old record
+has weight $\gamma^q$. These unrelated observations
+provide no new evidence about the rare domain.
+
+\paragraph{Weight-cutoff discontinuity.}
+At $q=598$, $0.995^q$ first falls below $0.05$. All 20 records drop out together. Figure~\ref{fig:mechanism} assumes replacement neighbors with mean $0.20$. Empty retrieval in Sec.~\ref{sec:method} defaults to $0.50$.
+
+\paragraph{Absolute-weight exploration inflation.}
+Removing pruning still leaves bonuses based on $N_{\mathrm{abs}}=\sum_iw_i$ biased: at $q=600$, the bonus rises from $0.0546$ to $0.1773$ despite unchanged relative weights and information.
+
+\paragraph{Pre-reappearance scale invariance.}
+Without pruning, log-space weights and Kish $n_{\mathrm{eff}}=(\sum_iw_i)^2/\sum_iw_i^2$ remove both artifacts under uniform rescaling, preserving mean $0.8000$ and $n_{\mathrm{eff}}=20.0000$ after a log-weight shift equivalent to $100{,}000$ updates (difference $0.0$) before new rare-domain evidence arrives.
+
+\paragraph{Reappearance relative-weight shock.}
+Scale invariance cannot preserve balance between decayed history and fresh arrivals. At $q=600$, one noisy rare-domain sample ($y=0$, weight $1.0$) takes $1/(1+20\cdot0.995^{600})=50.29\%$ of total weight, dropping the mean from $0.8000$ to $0.3976$ and Kish $n_{\mathrm{eff}}$ from $20.0$ to $3.77$. Localized memory instead yields mean $0.7619$, $n_{\mathrm{eff}}=21.0$, and share $4.76\%$.
+
+\paragraph{Parametric subspace relaxation.}
+In regularized Discounted LinUCB with augmented feature $\tilde x=[x;1]\in\mathbb{R}^{d+1}$ and ridge $\lambda_{\mathrm{ridge}}=1.0$ (distinct from cost trade-off $\lambda$), updating $A_m\leftarrow\gamma A_m+\tilde x\tilde x^\top+(1-\gamma)\lambda_{\mathrm{ridge}}I$ and $\mathbf b_m\leftarrow\gamma\mathbf b_m+y\tilde x$ relaxes unvisited directions toward $\lambda_{\mathrm{ridge}}I$. Initializing a $d=16$ diagnostic with 20 rare-domain ($y=0.80$) and 20 orthogonal ($y=0.30$) observations, by $q=600$ unrelated $y=0.30$ updates the rare-domain mean drops from $0.7791$ to $0.5381$ and UCB radius grows from $0.220$ to $0.778$. Together, these diagnostics motivate scale-invariant retrieval and spatially selective forgetting.

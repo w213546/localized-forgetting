@@ -1,0 +1,25 @@
+%% CVPR 2026 Preamble for:
+%% "When Does Localized Forgetting Help? An Empirical Study of Selective Memory Decay in Non-Stationary LLM Routing"
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+  \IfFontExistsTF{Courier New}{\setmonofont[Scale=0.86]{Courier New}}{\setmonofont[Scale=0.86]{TeX Gyre Cursor}}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\renewcommand{\paragraph}[1]{\vspace{.22em}\noindent\textbf{#1}\hspace{0.42em}}
+\setlength{\abovecaptionskip}{.32em}
+\setlength{\belowcaptionskip}{.05em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}

@@ -1,0 +1,301 @@
+{
+  "config_version": "phase2-frozen-v3-gate-ready",
+  "cost_ref_usd": 0.003,
+  "lam_cost_default": 0.5,
+  "encoder": {
+    "name": "BAAI/bge-small-en-v1.5",
+    "truncation": "tail_510_tokens_plus_cls_sep",
+    "token_audit_disclosure": "Truncation limit (510 tokens) verified via tokenizer length audit across all 36,478 clean prompts (99.69% untruncated, 100.0% GSM8K target questions preserved); zero outcome/label/routing evaluation occurred on TEST."
+  },
+  "centering": "unsupervised_warm_start_mean_only",
+  "knn_shared": {
+    "k": 30,
+    "tau": 12.0,
+    "beta": 0.25,
+    "neff_mode": "kish",
+    "use_hard_cutoff": false
+  },
+  "ModelClock_kNN_dev_best": {
+    "gamma": 0.999
+  },
+  "ModelClock_kNN_drift_tuned": {
+    "gamma": 0.995
+  },
+  "GlobalClock_kNN": {
+    "gamma": 0.9995
+  },
+  "SlidingWindow_kNN": {
+    "window": 500
+  },
+  "LocalClock_kNN_dev_best": {
+    "gamma_loc": 0.99
+  },
+  "LocalClock_kNN_drift_tuned": {
+    "gamma_loc": 0.88
+  },
+  "CalibratedDetector": {
+    "n_anchors": 10,
+    "block_min": 14,
+    "ref_min": 15,
+    "check_stride": 4,
+    "z_thresh": 3.6
+  },
+  "RL_Decay_kNN": {
+    "z_thresh": 3.6,
+    "eta": 5.0
+  },
+  "LocalTrig_HardReset_kNN": {
+    "z_thresh": 3.6
+  },
+  "GlobalTrig_GlobalDec_matched": {
+    "z_thresh": 3.6,
+    "eta": 5.0,
+    "intensity_matching_definition": "support_mean_per_record_log_intensity: eta_eff = eta * mean_{i in S}(K_i) applied uniformly to all old_mask records i in O; total log-decrement scales by |O|/|S|."
+  },
+  "GlobalTrig_GlobalDec_dev": {
+    "z_thresh": 3.6,
+    "eta": 8.0,
+    "selection_basis": "DEV-best global-trigger configuration (macro_dev_gap=668.60 vs 673.79 at eta=5.0), included so global-trigger control is represented both at matched eta=5.0 and at its DEV optimum."
+  },
+  "DiscountedLinUCB_Fixed": {
+    "gamma": 0.99,
+    "alpha": 0.25,
+    "reg": 1.0,
+    "staleness_coef": 0.0
+  },
+  "ParetoBanditStyle": {
+    "gamma": 0.997,
+    "alpha": 0.25,
+    "reg": 1.0,
+    "staleness_coef": 0.02
+  },
+  "dLinUCB": {
+    "alpha": 0.25,
+    "reg": 1.0,
+    "tau_win": 40,
+    "delta_bad": 0.6,
+    "max_slaves": 3
+  },
+  "core_methods": [
+    {
+      "method_id": "BestFixed",
+      "class": "BestFixedWarmStartRouter",
+      "kwargs": {"lam_ref": 0.5},
+      "centered": true,
+      "role": "static_baseline"
+    },
+    {
+      "method_id": "Cheapest",
+      "class": "CheapestWarmStartRouter",
+      "kwargs": {},
+      "centered": true,
+      "role": "static_baseline"
+    },
+    {
+      "method_id": "Stationary_kNN",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "stationary", "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "stationary_nonparametric"
+    },
+    {
+      "method_id": "GlobalClock_kNN",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "global_clock_decay", "gamma": 0.9995, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "periodic_global"
+    },
+    {
+      "method_id": "ModelClock_kNN_dev",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "model_clock_decay", "gamma": 0.999, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "periodic_global_dev_best"
+    },
+    {
+      "method_id": "ModelClock_kNN_drift",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "model_clock_decay", "gamma": 0.995, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "periodic_global_drift_tuned"
+    },
+    {
+      "method_id": "SlidingWindow_kNN",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "sliding_window", "window": 500, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "window_global"
+    },
+    {
+      "method_id": "LocalClock_kNN_dev",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "local_clock_decay", "gamma_loc": 0.99, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "periodic_local_dev_best"
+    },
+    {
+      "method_id": "LocalClock_kNN_drift",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "local_clock_decay", "gamma_loc": 0.88, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "periodic_local_drift_tuned"
+    },
+    {
+      "method_id": "GlobalTrig_GlobalDec_matched",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "global_trig_global_dec", "z_thresh": 3.6, "eta": 5.0, "n_anchors": 10, "block_min": 14, "ref_min": 15, "check_stride": 4, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "triggered_global_support_mean_matched"
+    },
+    {
+      "method_id": "GlobalTrig_GlobalDec_dev",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "global_trig_global_dec", "z_thresh": 3.6, "eta": 8.0, "n_anchors": 10, "block_min": 14, "ref_min": 15, "check_stride": 4, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "triggered_global_dev_best"
+    },
+    {
+      "method_id": "LocalTrig_HardReset_kNN",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "local_trig_hard_reset", "z_thresh": 3.6, "n_anchors": 10, "block_min": 14, "ref_min": 15, "check_stride": 4, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "triggered_local_hard_delete"
+    },
+    {
+      "method_id": "RL_Decay_kNN",
+      "class": "RetrievalMemoryRouterV3",
+      "kwargs": {"mode": "rl_decay", "z_thresh": 3.6, "eta": 5.0, "n_anchors": 10, "block_min": 14, "ref_min": 15, "check_stride": 4, "k": 30, "tau": 12.0, "beta": 0.25, "neff_mode": "kish", "use_hard_cutoff": false},
+      "centered": true,
+      "role": "triggered_local_soft_decay"
+    },
+    {
+      "method_id": "DiscountedLinUCB_Fixed",
+      "class": "DiscountedLinUCBRouter",
+      "kwargs": {"gamma": 0.99, "alpha": 0.25, "reg": 1.0, "staleness_coef": 0.0},
+      "centered": true,
+      "role": "parametric_discounted_model_clock"
+    },
+    {
+      "method_id": "ParetoBanditStyle",
+      "class": "DiscountedLinUCBRouter",
+      "kwargs": {"gamma": 0.997, "alpha": 0.25, "reg": 1.0, "staleness_coef": 0.02},
+      "centered": true,
+      "role": "parametric_discounted_staleness"
+    },
+    {
+      "method_id": "dLinUCB_MultiSlave",
+      "class": "DLinUCBRouter",
+      "kwargs": {"alpha": 0.25, "reg": 1.0, "tau_win": 40, "delta_bad": 0.6, "max_slaves": 3},
+      "centered": true,
+      "role": "parametric_multislave_adaptation"
+    }
+  ],
+  "ablation_methods": {
+    "ModelClock_drift_abs_neff": {"base": "ModelClock_kNN_drift", "overrides": {"neff_mode": "abs", "use_hard_cutoff": false}, "centered": true},
+    "ModelClock_drift_cutoff005": {"base": "ModelClock_kNN_drift", "overrides": {"neff_mode": "kish", "use_hard_cutoff": true, "cutoff_val": 0.05}, "centered": true},
+    "ModelClock_drift_abs_and_cutoff005": {"base": "ModelClock_kNN_drift", "overrides": {"neff_mode": "abs", "use_hard_cutoff": true, "cutoff_val": 0.05}, "centered": true},
+    "RL_Decay_abs_neff": {"base": "RL_Decay_kNN", "overrides": {"neff_mode": "abs", "use_hard_cutoff": false}, "centered": true},
+    "RL_Decay_cutoff005": {"base": "RL_Decay_kNN", "overrides": {"neff_mode": "kish", "use_hard_cutoff": true, "cutoff_val": 0.05}, "centered": true},
+    "RL_Decay_eta2.5": {"base": "RL_Decay_kNN", "overrides": {"eta": 2.5}, "centered": true},
+    "RL_Decay_eta5.0": {"base": "RL_Decay_kNN", "overrides": {"eta": 5.0}, "centered": true},
+    "RL_Decay_eta8.0": {"base": "RL_Decay_kNN", "overrides": {"eta": 8.0}, "centered": true},
+    "RL_Decay_naive_z": {
+      "base": "RL_Decay_kNN",
+      "overrides": {"detector_mode": "naive_z"},
+      "centered": true,
+      "fixed_naive_z_constants": {"min_sim": 0.12, "min_neighbors": 18, "recent_k_plus_curr": 10, "z_thresh_hardcoded": 2.0, "var_floor": 0.04}
+    },
+    "RL_Decay_uncentered": {"base": "RL_Decay_kNN", "overrides": {}, "centered": false, "uncentered_anchor_rule": "Spherical k-means anchors and compact-support radii are freshly refit inside warm_start on raw uncentered L2-normalized warm embeddings per seed."},
+    "Stationary_kNN_uncentered": {"base": "Stationary_kNN", "overrides": {}, "centered": false},
+    "ModelClock_drift_uncentered": {"base": "ModelClock_kNN_drift", "overrides": {}, "centered": false}
+  },
+  "statistical_protocol": {
+    "paired_seeds": [201, 202, 203, 204, 205, 206, 207, 208, 209, 210],
+    "pairing_keys": ["scenario", "seed"],
+    "counterfactual_alignment_assertions": ["warm_ids_sha256", "stream_ids_sha256", "query_order_identical_to_anchor"],
+    "primary_test": "two_sided_paired_student_t",
+    "sensitivity_test": "two_sided_wilcoxon_signed_rank",
+    "confidence_intervals": "pointwise_95pct_student_t_not_simultaneous",
+    "confirmatory_families": {
+      "H1_localized_drift_macro": {
+        "endpoint": "per_seed_macro_cum_gap_over_5_localized_streams",
+        "streams": ["S1_sev", "S1_mod", "S1_unseen", "S2_seq", "LT_clean"],
+        "focal_method": "RL_Decay_kNN",
+        "comparators": [
+          "Stationary_kNN",
+          "ModelClock_kNN_drift",
+          "LocalClock_kNN_drift",
+          "GlobalTrig_GlobalDec_matched",
+          "GlobalTrig_GlobalDec_dev",
+          "LocalTrig_HardReset_kNN",
+          "DiscountedLinUCB_Fixed",
+          "ParetoBanditStyle"
+        ],
+        "holm_family_size": 8,
+        "alpha": 0.05
+      },
+      "H2_rare_clean_collateral": {
+        "endpoint": "rare_clean_mean_gap_on_LT_clean",
+        "streams": ["LT_clean"],
+        "focal_method": "RL_Decay_kNN",
+        "comparators": [
+          "ModelClock_kNN_drift",
+          "GlobalTrig_GlobalDec_matched",
+          "GlobalTrig_GlobalDec_dev",
+          "DiscountedLinUCB_Fixed",
+          "ParetoBanditStyle"
+        ],
+        "holm_family_size": 5,
+        "alpha": 0.05
+      },
+      "H3_regime_boundary_locality_vs_global": {
+        "endpoint": "cum_gap_support_locality_contrast_localized_vs_global",
+        "contrasts": [
+          {"scenario": "S1_sev", "method_a": "RL_Decay_kNN", "method_b": "GlobalTrig_GlobalDec_matched"},
+          {"scenario": "S1_sev", "method_a": "RL_Decay_kNN", "method_b": "GlobalTrig_GlobalDec_dev"},
+          {"scenario": "S3_global", "method_a": "RL_Decay_kNN", "method_b": "GlobalTrig_GlobalDec_matched"},
+          {"scenario": "S3_global", "method_a": "RL_Decay_kNN", "method_b": "GlobalTrig_GlobalDec_dev"}
+        ],
+        "holm_family_size": 4,
+        "alpha": 0.05
+      }
+    },
+    "exploratory_per_stream_policy": "All remaining per-stream comparisons across the 11 streams are labeled exploratory/secondary; both raw p-values and within-stream 8-comparator Holm-adjusted p-values are reported without claiming confirmatory family-wise error control across all 11x8 cells."
+  },
+  "secondary_checks_protocol": {
+    "budget_paced_subexperiment": {
+      "streams": ["S1_sev", "LT_clean"],
+      "budget_tiers_definition": "3 tiers computed strictly from warm-start per-query mean model cost distribution per seed (p25 tight, p50 medium, p75 loose); zero TEST outcomes used.",
+      "outer_loop": "shared primal-dual multiplier lambda_t with dual_lr=0.05, lam_max=5.0 across RL_Decay_kNN, ModelClock_kNN_drift, GlobalTrig_GlobalDec_matched, DiscountedLinUCB_Fixed, ParetoBanditStyle"
+    },
+    "second_encoder_check": {
+      "encoder": "sentence-transformers/all-MiniLM-L6-v2",
+      "truncation": "tail_254_tokens_plus_cls_sep",
+      "hyperparameter_rule": "Reuse frozen phase2-frozen-v3-gate-ready hyperparameters verbatim with zero re-tuning on TEST.",
+      "streams": ["S0", "S1_sev", "S3_global", "LT_S0", "LT_clean"]
+    },
+    "five_shot_check": {
+      "dataset": "data/routerbench_5shot.pkl",
+      "anti_leakage_grouping": "Exclude any 5-shot row whose sample_id OR normalized underlying target question matches any of the 3,000 locked DEV rows before sampling 10 paired seeds."
+    }
+  },
+  "timing_capacity_estimate": {
+    "note": "Capacity estimate from 1,000-step single-core microbenchmark (does not include warm-start, memory-growth overhead on 5,000-step streams, or OS contention); actual wall time monitored via LockedJSONL batch logs.",
+    "per_method": {
+      "Stationary-kNN": {"wall_sec_1000_steps": 1.928, "decision_p50_ms": 1.8443, "decision_p95_ms": 2.4301, "update_p50_ms": 0.0095},
+      "ModelClock-kNN": {"wall_sec_1000_steps": 2.108, "decision_p50_ms": 1.8951, "decision_p95_ms": 2.6368, "update_p50_ms": 0.0652},
+      "GlobalClock-kNN": {"wall_sec_1000_steps": 2.704, "decision_p50_ms": 2.0681, "decision_p95_ms": 2.9048, "update_p50_ms": 0.5097},
+      "SlidingWindow-kNN": {"wall_sec_1000_steps": 1.126, "decision_p50_ms": 1.0341, "decision_p95_ms": 1.4469, "update_p50_ms": 0.0459},
+      "LocalClock-kNN": {"wall_sec_1000_steps": 2.429, "decision_p50_ms": 2.1716, "decision_p95_ms": 2.8136, "update_p50_ms": 0.1879},
+      "GlobalTrig-GlobalDec-kNN": {"wall_sec_1000_steps": 1.798, "decision_p50_ms": 1.5221, "decision_p95_ms": 2.7792, "update_p50_ms": 0.0193},
+      "LocalTrig-HardReset-kNN": {"wall_sec_1000_steps": 1.72, "decision_p50_ms": 1.495, "decision_p95_ms": 2.6537, "update_p50_ms": 0.0194},
+      "RL-Decay-kNN": {"wall_sec_1000_steps": 1.65, "decision_p50_ms": 1.4208, "decision_p95_ms": 2.5554, "update_p50_ms": 0.0183},
+      "DiscountedLinUCB-Fixed": {"wall_sec_1000_steps": 5.003, "decision_p50_ms": 1.2908, "decision_p95_ms": 1.9804, "update_p50_ms": 3.5694},
+      "ParetoBanditStyle": {"wall_sec_1000_steps": 4.988, "decision_p50_ms": 1.3017, "decision_p95_ms": 1.9408, "update_p50_ms": 3.5268},
+      "dLinUCB": {"wall_sec_1000_steps": 8.212, "decision_p50_ms": 1.7925, "decision_p95_ms": 2.5163, "update_p50_ms": 6.08}
+    },
+    "sum_16_core_methods_1k_sec_est": 40.05,
+    "est_16method_11stream_10seed_1core_min": 249.6,
+    "est_16method_11stream_10seed_6worker_min_approx": 55.5
+  }
+}

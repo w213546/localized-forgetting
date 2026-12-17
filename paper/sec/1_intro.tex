@@ -1,0 +1,24 @@
+\section{Introduction}\label{sec:intro}
+
+LLM routing selects a model per query to balance response quality and inference cost. Historical feedback guides this choice, yet model behavior can shift over time: retaining obsolete records delays adaptation, while discarding valid history forces costly re-exploration. The central question is therefore \emph{when} forgetting helps, \emph{which} observations it should affect, and \emph{how aggressively} it should act---especially when degradation is confined to part of query space.
+
+Consider a router serving coding, question-answering, and summarization queries when one model silently degrades on frequent coding prompts while remaining unchanged elsewhere. Global decay weakens evidence for unaffected tasks, including rare summarization queries whose histories replenish slowly. Local forgetting aims to preserve that evidence while adapting around the failure, yet faces clear boundaries: shifts may span domains, smooth kernels may retain obsolete boundary points, sparse domains may starve drift detection, and single-arm feedback can leave a silently recovered model unobserved.
+
+Building on ParetoBandit~\cite{paretobandit2026}, DR-Sparse~\cite{drsparse2026}, kNN-Router~\cite{knnrouter2025}, CMETA~\cite{cmeta2023}, and SAM-$k$NN~\cite{samknn2016}, we separate three memory-policy axes: \emph{adaptation timing} (clocks vs.\ calibrated event triggers), \emph{update support} (global vs.\ compact local neighborhoods), and \emph{action strength} (soft decay vs.\ hard deletion). Separating these axes prevents event-triggered gains from being misattributed to spatial locality and exposes the trade-off between adaptation speed and false-alarm damage.
+
+We apply semi-synthetic non-stationary interventions to real RouterBench quality--cost matrices~\cite{routerbench2024} (36,478 queries, split into 3,000 for calibration and 33,478 for evaluation after a dataset-wide descriptive audit). Across 16 frozen configurations, 11 streams, and 12 mechanism ablations over 10 paired seeds (2,360 primary/ablation plus 820 secondary budget-pacing and encoder-transfer runs), we evaluate realized oracle gap $G_T$ ($\downarrow$) using dataset-provided estimated costs ($c_{\mathrm{ref}}=\$0.003$, $\lambda=0.5$), with separate Holm--Bonferroni control ($\alpha=0.05$) within prespecified H1, H2, and H3 families.
+
+Our four empirical findings are:
+\begin{enumerate}[leftmargin=1.25em,itemsep=0.5pt,topsep=1pt]
+    \item \textbf{Global forgetting causes distinct collateral effects.}
+    Controlled diagnostics isolate cutoff collapse, absolute-weight bonus inflation, pre-reappearance invariance under log-space Kish $n_{\mathrm{eff}}$, a relative-weight shock upon reappearance (at $q=600$, $\gamma=0.995$, one noisy $y=0$ claims $50.29\%$ of normalized retrieval weight, dropping mean $0.800\to0.3976$), and parametric subspace relaxation.
+
+    \item \textbf{Triggering matters more than locality on average.}
+    On the five-stream localized-drift macro, soft local decay (\texttt{RL\_Decay}) reduces gap by $30.2$ points vs.\ stationary memory ($p_{\mathrm{Holm}}=3.3\times10^{-7}$), while triggered global decay reaches comparable macro gap ($909.5/908.2$ vs.\ $909.8$). Replacing calibrated detection with pointwise \texttt{Naive-Z} inflates stationary triggers from $0.9$ to $139.7$ (\texttt{S0}) and $2.6$ to $286.5$ (\texttt{LT\_S0}).
+
+    \item \textbf{Support and action are regime-dependent trade-offs.}
+    Under global regression (\texttt{S3\_global}), soft local decay loses to triggered global decay by $15.1$ and $24.9$ points ($p_{\mathrm{Holm}}<0.0073$). On \texttt{LT\_clean}, soft local decay yields directionally lower rare-clean gap than triggered global decay (neither survives H2 Holm correction) and hard reset attains the lowest total gap ($1454.9$). Hard reset beats soft decay on the localized macro under paired-$t$ ($p_{\mathrm{Holm}}=0.023$; H1-Holm Wilcoxon $0.059$), but pays a $9.89$-point stationary long-tail penalty vs.\ soft decay ($p=0.012$).
+
+    \item \textbf{Adaptation exhibits concrete failure boundaries.}
+    Stationary memory slightly wins under moderate drift (\texttt{S1\_mod}); sparse exposure impedes detection (\texttt{LT\_drift}); and single-arm feedback is consistent with delayed post-recovery reuse. On tested streams, removing warm-start centering alters gap more ($28.6$--$47.2$ points, $p\leq0.0051$) than the matched local--global support contrast.
+\end{enumerate}

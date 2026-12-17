@@ -1,0 +1,17 @@
+{
+  "reference/phase2_ablations_per_seed.jsonl": "d772f716eecd4ee191d00da5bbb838e2a64d19a3bc3ba3521329f5e2ed558d68",
+  "reference/phase2_ablations_per_seed.manifest.json": "9460b50adea6f9e9a6db353f6249163e205487607ae02b558057b66bf7e628a7",
+  "reference/phase2_analysis_report.md": "d0781cc678a7727d81127c6b1be08d28a28df4e59fa52fd9a6ab33ac45bddaa0",
+  "reference/phase2_core_per_seed.jsonl": "1cf58e526632ce8085cd020286f1c742cb2d041ca49237e10bf84cc152d680b3",
+  "reference/phase2_core_per_seed.manifest.json": "5d2b11aa9646770a4b63119ef7bfd60b52c5562bc9a228e44b332596584587b6",
+  "reference/phase2_summary_tables.json": "c118b159d40e97b15aeff0d5f820952deb1b4558f8a27958f52c971ffba49ccf",
+  "reference/secondary_budget_per_seed.jsonl": "8f7d31a8833170d4abab7b8d2384c447db82fde3e40a4689dd4a008d689c3f41",
+  "reference/secondary_budget_summary.json": "f72d3b30eca6c4c4fe5c3f01649c7553af47aff80f2f04161365cdef85b2ee1c",
+  "reference/secondary_minilm_per_seed.jsonl": "db4e42afe45cf12d94ca9904dc6117e56f79f318f40862719cc53adbb26ac233",
+  "reference/secondary_minilm_summary.json": "1d7b57e66e8109c6a6ea071e6d6fd2a68f9228d2b225269ec5db5100bbe9f373",
+  "docs/frozen_phase2_config.json": "e4964e08d13dc56339f4bfbd32f24a1350570983ec1dbc055491de5388e36c20",
+  "docs/split_manifest.json": "ac69547a34b5d6aa6b055411e7f062c42743d1fa1fb0c6c93537414cf938d840",
+  "docs/forgetting_mechanism_unit_proof.json": "52ade9b95c44f654aa388e74531a6dc4cae15e69f9ac4f3b59b70cdefaceaa99",
+  "src/routing_core.py": "94a80d286aa62178520968119708731a393e85c08d5d7d91c033024adcd595df",
+  "src/run_phase2_suite.py": "38fdf43d66307bea31432cb34136bd68fe526c8083e6d34df1b70eeb66cc52d3"
+}

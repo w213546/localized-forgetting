@@ -1,0 +1,251 @@
+\section{Experiments and Empirical Boundaries}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+We evaluate 16 frozen configurations across 11 streams and 10 paired seeds ($201$--$210$) on the 11-model RouterBench 0-shot pool (\texttt{gpt-4-1106}, \texttt{gpt-3.5-turbo-1106}, \texttt{claude-instant-v1}, \texttt{claude-v1}, \texttt{claude-v2}, \texttt{llama-2-70b}, \texttt{code-llama-34b}, \texttt{mistral-7b}, \texttt{mixtral-8x7b}, \texttt{Yi-34B-Chat}, \texttt{WizardLM-13B}), encoded with \texttt{BAAI/bge-small-en-v1.5} ($d{=}384$, tail-510 tokens). Within each group and seed, the warm start ($N_0$, all models observed) and online stream ($T$) are disjoint draws from the 33,478 evaluation queries. Groups and seeds can reuse queries. All exclude the 3,000 DEV queries. Group~A uses five balanced domains (\texttt{gsm8k}, \texttt{mmlu}, \texttt{hellaswag}, \texttt{arc}, \texttt{winogrande}; $N_0{=}500$ [$100$/domain], $T{=}2{,}800$ [$560$/domain]). Group~B uses eight long-tail domains ($N_0{=}600$, $T{=}5{,}000$): major \texttt{mmlu} ($150/1800$), \texttt{hellaswag} ($120/1400$), \texttt{gsm8k} ($100/1000$) and rare \texttt{arc} ($60/260$), \texttt{winogrande} ($60/200$), \texttt{mbpp} ($40/140$), \texttt{consensus\_summary} ($35/100$), \texttt{bias\_detection} ($35/100$); the five rare domains total $800$ queries. \texttt{RareClean} averages their gaps from $t{=}1{,}500$ in \texttt{LT\_clean} ($547$--$577$ per seed, mean $562.6$).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{0.96}
+\caption{\textbf{Frozen stream protocol} ($\lambda{=}0.5$, $c_{\mathrm{ref}}{=}\$0.003$).
+Each drift applies Bernoulli thinning (retain prob.\ $r_e$) to one target model, leaving other models unchanged.}
+\label{tab:protocol}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Stream & $T$ & Target model / domain & $[t_{\mathrm{s}},t_{\mathrm{e}})$, $r_e$\\
+\midrule
+\texttt{S0}/\texttt{mix} & 2.8k & None (stationary; \texttt{mix}: 2-phase) & --- \\
+\texttt{S1\_sev}/\texttt{mod} & 2.8k & \texttt{Yi-34B}/\texttt{hellaswag} & $[840,2.8\mathrm{k})$, .15/.70 \\
+\texttt{S1\_unseen} & 2.8k & \texttt{gpt-4}/\texttt{winogrande} (held-out shift) & $[840,2.8\mathrm{k})$, .15 \\
+\texttt{S2\_seq} & 2.8k & \texttt{Yi}/\texttt{hella}; \texttt{gpt-3.5}/\texttt{gsm8k} & $[840/1680,2.8\mathrm{k})$, .15 \\
+\texttt{S3\_global} & 2.8k & \texttt{Yi-34B}/all domains (1 model) & $[840,2.8\mathrm{k})$, .15 \\
+\texttt{Recovery} & 2.8k & \texttt{Yi-34B}/\texttt{hella} (restores base) & $[840,1820)$, .15 \\
+\texttt{LT\_S0} & 5.0k & None (8-domain long-tail) & --- \\
+\texttt{LT\_clean} & 5.0k & \texttt{Yi-34B}/\texttt{hellaswag} (major) & $[1.5\mathrm{k},5\mathrm{k})$, .15 \\
+\texttt{LT\_drift} & 5.0k & \texttt{gpt-3.5}/\texttt{mbpp}; \texttt{mixtral}/\texttt{cons} & $[1.5\mathrm{k},5\mathrm{k})$, .15 \\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{0.95}
+\caption{\textbf{Realized oracle gap over 10 paired seeds} (lower is better; $\lambda=0.5$).
+Column abbreviations mix, sev, mod, unseen, seq, global, and Rec
+refer to \texttt{S0\_mix}, \texttt{S1\_sev}, \texttt{S1\_mod}, \texttt{S1\_unseen},
+\texttt{S2\_seq}, \texttt{S3\_global}, and \texttt{Recovery}.
+LocMacro is the unweighted mean of cumulative gaps across the five named localized-drift streams (four of length 2,800 and \texttt{LT\_clean} of length 5,000).
+RareClean measures mean gap on rare queries after drift onset in \texttt{LT\_clean}.
+Bold marks the lowest value in each column.}
+\label{tab:main_results}
+\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}
+\toprule
+Method & S0 & mix & sev & mod & unseen & seq & global & Rec
+& LT\_S0 & LT\_clean & LT\_drift & LocMacro & RareClean \\
+\midrule
+BestFixed
+&715.4&715.4&929.2&791.0&\textbf{715.4}&943.8&1725.5&822.8
+&1382.6&1805.0&1388.4&1036.9&0.3081\\
+Cheapest
+&1536.8&1536.8&1528.4&1534.2&1536.8&1526.9&1522.2&1531.7
+&2892.7&2872.3&2887.9&1799.7&0.4813\\
+ST
+&701.7&694.2&816.7&\textbf{758.9}&759.1&831.3&880.6&785.3
+&1281.0&1534.0&1289.7&940.0&0.2490\\
+GC
+&708.9&708.9&810.5&772.5&751.0&817.0&856.3&792.5
+&1292.2&1506.1&1300.4&931.4&0.2588\\
+MC-dev
+&701.3&703.8&812.6&765.6&756.7&814.0&862.1&790.5
+&1285.1&1507.1&1292.0&931.2&0.2538\\
+MC-drift
+&713.0&712.9&805.3&779.6&756.4&805.4&831.3&790.9
+&1311.3&1487.1&1308.0&926.8&0.2631\\
+SW
+&713.4&714.0&815.2&775.4&766.3&823.8&870.6&801.9
+&1352.8&1554.5&1353.5&947.0&0.2732\\
+LC-dev
+&710.4&707.3&821.9&768.7&760.5&824.4&880.2&794.8
+&1296.4&1521.2&1308.5&939.4&\textbf{0.2488}\\
+LC-drift
+&723.6&713.2&808.6&783.1&761.1&809.7&850.9&798.4
+&1312.8&1489.7&1322.5&930.4&0.2584\\
+GT-m
+&\textbf{700.1}&694.8&785.0&760.9&737.0&793.4&808.4&\textbf{775.1}
+&1279.8&1471.4&1290.1&909.5&0.2596\\
+GT-d
+&700.6&694.7&784.4&765.4&737.1&\textbf{789.1}&\textbf{798.6}&775.4
+&1289.4&1465.2&1293.9&908.2&0.2631\\
+HR
+&700.9&694.1&\textbf{782.6}&761.9&733.9&789.4&812.1&778.1
+&1289.2&\textbf{1454.9}&1293.9&\textbf{904.6}&0.2526\\
+RL
+&701.9&\textbf{692.4}&788.6&761.3&740.3&792.8&823.5&779.9
+&\textbf{1279.3}&1466.0&\textbf{1288.4}&909.8&0.2519\\
+DL
+&716.1&726.5&805.0&774.3&753.1&804.0&811.7&787.4
+&1328.6&1521.6&1329.2&931.6&0.2746\\
+PB
+&732.3&744.5&833.3&791.0&779.0&840.0&886.5&815.9
+&1345.5&1550.0&1350.3&958.7&0.2738\\
+MS
+&738.5&746.5&821.7&829.2&810.9&841.3&823.9&824.5
+&1556.6&1633.7&1570.8&987.4&0.2968\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{0.95}
+\caption{\textbf{Prespecified tests and exploratory interactions.}
+Differences are RL minus comparator; $\pm$ gives the pointwise
+95\% $t$-CI half-width. H1 uses LocMacro; H2 uses RareClean.
+MC/LC mean drift configurations. Decisions at $\alpha=0.05$:
+W = RL wins, L = RL loses, N = non-rejection,
+I = significant interaction (\texttt{S1\_sev} minus \texttt{S3\_global}).}
+\label{tab:hypotheses}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Comparator & Difference $\pm$ CI & $p_t$ & $p_{\mathrm{Holm}}$ & Dec.\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{H1: localized macro ($m=8$)}}\\
+ST   & $-30.17\pm4.05$  & $4.10\mathrm{e}{-8}$ & $3.28\mathrm{e}{-7}$ & W\\
+MC   & $-16.96\pm9.61$  & .00315 & .0158 & W\\
+LC   & $-20.62\pm7.90$  & .000228 & .00137 & W\\
+GT-m & $+0.27\pm5.37$   & .912 & 1.0 & N\\
+GT-d & $+1.57\pm6.05$   & .572 & 1.0 & N\\
+HR   & $+5.24\pm3.46$   & .00756 & .0227 & L\\
+DL   & $-21.80\pm12.66$ & .00364 & .0158 & W\\
+PB   & $-48.85\pm16.03$ & $7.13\mathrm{e}{-5}$ & $4.99\mathrm{e}{-4}$ & W\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{H2: rare-clean collateral ($m=5$)}}\\
+MC   & $-.0111\pm.0098$ & .0306 & .0843 & N\\
+GT-m & $-.0077\pm.0082$ & .0628 & .0843 & N\\
+GT-d & $-.0112\pm.0091$ & .0217 & .0843 & N\\
+DL   & $-.0226\pm.0144$ & .00611 & .0306 & W\\
+PB   & $-.0219\pm.0178$ & .0211 & .0843 & N\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{H3: locality versus global drift ($m=4$)}}\\
+GT-m, sev & $+3.61\pm5.61$  & .179 & .358 & N\\
+GT-d, sev & $+4.20\pm8.14$  & .273 & .358 & N\\
+GT-m, global & $+15.11\pm8.20$ & .00241 & .00723 & L\\
+GT-d, global & $+24.95\pm9.47$ & .000213 & .000853 & L\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{Exploratory cross-scenario interactions}}\\
+GT-m & $-11.50\pm9.33$ & .0212 & .0212 & I\\
+GT-d & $-20.74\pm8.52$ & .000375 & .000750 & I\\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+Table~\ref{tab:protocol} lists all 11 streams. \texttt{S0\_mix} reorders the \texttt{S0} query multiset into an early major-heavy block ($1{,}120$: $340$ \texttt{mmlu}, $340$ \texttt{hellaswag}, $260$ \texttt{gsm8k}, $90$ \texttt{arc}, $90$ \texttt{winogrande}) plus the remaining $1{,}680$ queries. \texttt{S1\_unseen} tests a shift omitted from DEV calibration; \texttt{S2\_seq} overlaps two drifts; \texttt{Recovery} restores the unthinned matrix at $t{=}1{,}820$; and \texttt{LT\_drift} exposes a mean of $99.5$ (range $92$--$109$) \texttt{mbpp} and $69.4$ ($64$--$74$) \texttt{consensus\_summary} queries during $[1.5\mathrm{k},5\mathrm{k})$. \texttt{BestFixed} selects the arm maximizing mean warm-start utility at $\lambda{=}0.5$, whereas \texttt{Cheapest} selects the arm minimizing mean warm-start cost. Table~\ref{tab:main_results} abbreviates \texttt{Stationary\_kNN} (ST), \texttt{GlobalClock} (GC), \texttt{ModelClock} (MC), \texttt{LocalClock} (LC), \texttt{SlidingWindow} (SW), \texttt{GlobalTrig\_GlobalDec\_matched/dev} (GT-m/GT-d), \texttt{LocalTrig\_HardReset\_kNN} (HR), \texttt{RL\_Decay\_kNN} (RL), \texttt{DiscountedLinUCB\_Fixed} (DL), \texttt{ParetoBanditStyle} (PB), and \texttt{dLinUCB\_MultiSlave} (MS).
+
+\paragraph{Integrity and inference.}
+All 1,760/1,760 core and 600/600 ablation runs passed integrity checks (2,250 cross-method and 1,640 drift-anchor SHA-256 checks; max counterfactual residual $1.14\times10^{-13}$; 50/50 deterministic $\eta=5.0$ reproduction with $\texttt{max\_abs\_diff}=0.0$; 99.69\% of 36,478 prompts and 100\% of GSM8K target questions fit tail-510 BGE tokens; router calibration used DEV only). Inference uses paired seed differences, pointwise 95\% Student-$t$ intervals, primary two-sided paired-$t$ tests, separate Holm--Bonferroni control for H1/H2/H3 (and exploratory interactions), and Wilcoxon sensitivity checks; non-rejection is not equivalence.
+
+\subsection{Main Results and Hypothesis Tests}
+\label{sec:exp_main}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.64\textwidth]{figs/fig2_tradeoff_active_vs_collateral.pdf}
+\caption{\textbf{Active-drift versus collateral-gap trade-offs} on
+\texttt{S1\_sev} and \texttt{LT\_clean}. Lower values on both axes
+are preferable. Fast adaptation and preservation of clean-region
+utility behave as separate objectives.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.64\textwidth]{figs/fig3_boundary_map.pdf}
+\caption{\textbf{Applicability boundaries across 11 streams.}
+Paired gap differences use RL minus comparator, so negative values
+favor RL. Intervals are pointwise 95\% Student-$t$ intervals;
+confirmatory family decisions appear in Table~\ref{tab:hypotheses}.}
+\label{fig:boundary}
+\end{figure*}
+
+\paragraph{Localized adaptation is beneficial but not uniformly superior.}
+RL significantly improves H1 LocMacro over ST, MC-drift, LC-drift, DL, and PB (Table~\ref{tab:hypotheses}), but does not beat GT-m or GT-d ($+0.27$, $+1.57$, both $p_{\mathrm{Holm}}=1.0$). HR beats RL by $5.24$ points under primary paired-$t$ ($p_{\mathrm{Holm}}=0.023$), though Wilcoxon sensitivity yields raw $p=0.020$ and H1-Holm $p=0.059$, making this macro edge sensitive to test choice. On stationary \texttt{LT\_S0}, RL beats HR by $9.89$ points ($p=0.012$; exploratory within-stream Holm over the 8 H1 comparators, $p_{\mathrm{Holm}}=0.048$). Even modest localized drift need not justify forgetting: on \texttt{S1\_mod}, ST achieves 758.9 vs.\ RL's 761.3 ($+2.48$, same 8-comparator exploratory within-stream Holm family, $p_{\mathrm{Holm}}=0.037$).
+
+\paragraph{Adaptation and collateral damage are distinct.}
+Figure~\ref{fig:tradeoff} contrasts active-drift gap with clean-post and rare-clean gap. On \texttt{S1\_sev}, HR achieves active gap 179.6 vs.\ RL's 184.7 (clean gaps 395.8 vs.\ 396.4). In Eq.~\ref{eq:counterfactual-gap}, oracle shift is identical across methods ($-8.5$), while chosen-utility shifts are $-90.2$ (HR), $-123.4$ (ST), and $-109.5$ (PB), confirming that oracle movement alone does not explain policy differences. For H2, RL's RareClean (0.2519) improves directionally over all five prespecified comparators, but only DL survives Holm correction ($p_{\mathrm{Holm}}=0.031$); MC-drift, GT-d, and PB have raw $p\leq0.031$ ($p_{\mathrm{Holm}}=0.084$). Minimal-forgetting controls LC-dev (0.2488) and ST (0.2490) remain slightly lower on RareClean while paying much higher total gap on \texttt{LT\_clean}.
+
+\paragraph{Global drift bounds the locality claim.}
+RL significantly loses to GT-m and GT-d on \texttt{S3\_global} by 15.1 and 24.9 points ($p_{\mathrm{Holm}}=0.0072$ and $0.00085$), with significant exploratory \texttt{S1\_sev}--\texttt{S3\_global} interactions ($p_{\mathrm{Holm}}=0.021$ and $0.00075$). Figure~\ref{fig:boundary} maps these applicability boundaries rather than a universal ranking.
+
+\subsection{Mechanism Ablations and Failure Boundaries}
+\label{sec:exp_ablations}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.61\textwidth]{figs/fig4_ablations_and_detector.pdf}
+\caption{\textbf{Six mechanism-ablation axes and detector boundaries.}
+Ablation differences are variant minus frozen baseline.
+Calibration limits stationary false alarms, but rare-event
+exposure constrains detection. Uncentering improves RL across all five streams, whereas
+the cutoff ablation provides no significant average-case benefit.}
+\label{fig:ablations}
+\end{figure*}
+
+Unless stated otherwise, ablation and secondary-check $p$-values are unadjusted and exploratory. Figure~\ref{fig:ablations} examines effective sample size, weight cutoffs, clock choice, forgetting strength, detector calibration, and embedding centering. Replacing Kish $n_{\mathrm{eff}}$ with absolute weight mass has mixed effects: RL improves by 5.0 points on \texttt{S0} ($p=0.0096$) but loses 6.8 on \texttt{S3\_global} ($p=0.037$). The cutoff ablation shows no average-case benefit for log-weight retention (RL: $-0.77$ to $-0.12$; MC-drift: $-1.58$ to $+4.10$; all $p>0.05$), so the worst-case unit collapse in Sec.~\ref{sec:problem} should not be read as a typical failure on these streams.
+
+Clock and strength choices remain regime-dependent. GC vs.\ MC-drift loses 25.0 points on \texttt{S3\_global} but gains 19.0 on \texttt{LT\_S0}. Reducing RL's strength to $\eta=2.5$ worsens \texttt{S3\_global} by 8.0 and \texttt{LT\_clean} by 12.8. Uncalibrated \texttt{Naive-Z} yields 139.7 triggers on \texttt{S0} and 286.5 on \texttt{LT\_S0} (vs.\ calibrated RL's 0.9 and 2.6), incurring 25.7--81.4 gap penalties across \texttt{S0}, \texttt{S1\_sev}, \texttt{LT\_S0}, and \texttt{LT\_clean} (inconclusive on \texttt{S3\_global}).
+
+Uncentered BGE improves RL by 28.6--47.2 points across all five streams ($p\leq0.0051$). We credit an alarm on the affected model and domain during drift if its anchor covers at least 10\% of that domain in the stream. On \texttt{LT\_drift}, RL detects \texttt{mbpp} in 1/10 seeds and \texttt{consensus\_summary} in 0/10 (HR 3/10 and 0/10). Finally, on \texttt{Recovery}, while RL (779.9) and HR (778.1) remain lower than ST (785.3) in full-stream gap, their \emph{post-recovery slice} gaps reach 79.2 and 82.1 vs.\ 67.6 for ST and 72.0 for DL, consistent with delayed arm reuse under single-arm feedback.
+
+\subsection{Secondary Robustness Checks}
+\label{sec:exp_robustness}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.89}
+\caption{\textbf{Secondary robustness} (10-seed means from unrounded records). $Q$: quality ($\uparrow$); $R$: \texttt{LT\_clean} RareClean ($\downarrow$); MiniLM rows report cumulative gap ($\downarrow$) except $R$.}
+\label{tab:robustness}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Endpoint / tier & RL & GT-m & HR & PB\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{Shared budget pacing: \texttt{S1\_sev}}}\\
+$Q$, tight  & .6560 & .6576 & .6580 & .6399\\
+$Q$, medium & .6804 & .6813 & .6814 & .6675\\
+$Q$, loose  & .7484 & .7488 & .7479 & .7304\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{Shared budget pacing: \texttt{LT\_clean}}}\\
+$Q$, tight  & .6274 & .6273 & .6295 & .6133\\
+$Q$, medium & .6849 & .6856 & .6853 & .6676\\
+$Q$, loose  & .7190 & .7184 & .7196 & .7092\\
+$R$, tight  & .2573 & .2595 & .2584 & .2779\\
+$R$, medium & .2594 & .2630 & .2556 & .2832\\
+$R$, loose  & .3601 & .3844 & .3743 & .4242\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{all-MiniLM-L6-v2, frozen hyperparameters}}\\
+S0              & 706.0  & 708.0  & 706.3  & 751.2\\
+S1\_sev         & 792.9  & 797.9  & 790.2  & 845.9\\
+S3\_global      & 836.1  & 820.6  & 824.5  & 889.7\\
+LT\_clean       & 1493.2 & 1493.6 & 1476.6 & 1582.0\\
+LT\_clean, $R$  & .2590  & .2624  & .2623  & .2814\\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+Shared budget pacing adds 420 runs ($2\text{ streams}\times3\text{ tiers}\times10\text{ seeds}\times7\text{ methods}$: ST, MC-drift, GT-m, HR, RL, DL, PB, adding ST and HR to the planned five, all using Eq.~\ref{eq:selection} with $\lambda_0{=}0.5$). Tiers ($p_{25},p_{50},p_{75}$) are quantiles of each seed's per-query cross-model mean cost on the warm-start set (Table~\ref{tab:robustness}). RL exceeds PB's quality in every tier on both streams ($+0.0098$ to $+0.0180$, $p\leq0.0051$), without universal dominance: DL reaches 0.7220 on loose \texttt{LT\_clean} vs.\ RL's 0.7190, while incurring RareClean 0.4610 vs.\ 0.3601. Pacing does not enforce exact spending (RL overshoots tight \texttt{S1\_sev} by 3.66\% and underspends loose \texttt{LT\_clean} by 7.48\%), so quality must be read alongside achieved cost.
+
+The second encoder, \texttt{all-MiniLM-L6-v2} ($d{=}384$, tail-254 tokens), adds 400 runs ($5\text{ streams}\times10\text{ seeds}\times8\text{ methods}$: the seven above plus LC-drift, on \texttt{S0}, \texttt{S1\_sev}, \texttt{S3\_global}, \texttt{LT\_S0}, and \texttt{LT\_clean}) with verbatim frozen hyperparameters. It preserves the global-drift boundary: RL loses to GT-m by 15.4 points on \texttt{S3\_global} ($p=0.00017$). While RL vs.\ GT-m is inconclusive on \texttt{S1\_sev} ($p=0.140$) and \texttt{LT\_clean} ($p=0.938$), HR beats GT-m on both \texttt{S1\_sev} ($-7.7$, $p=0.031$) and \texttt{LT\_clean} ($-17.1$, $p=0.0018$), and RL beats MC-drift on \texttt{LT\_S0} ($-38.6$, $p=0.0039$) and \texttt{LT\_clean} ($-38.3$, $p=0.0083$).
+
+Finally, median-across-seed decision p50 for triggered/stationary $k$NN routers is 2.4--3.0\,ms (2.8k streams) and 3.5--3.8\,ms (5k streams), with update p50 of 0.01--0.04\,ms (RL: 2.95\,ms decision, 0.034\,ms update on \texttt{S1\_sev}; GC reaches 0.67--0.74\,ms/update decaying all 11 models). Exact-Cholesky DL/PB take 1.5--1.9\,ms decisions and 4.1--4.5\,ms updates; MS takes 1.8--2.2\,ms and 3.2--3.9\,ms (\texttt{max\_slaves}=2--3). These offline timings reflect selection--update trade-offs, not serving latency.
